@@ -1,15 +1,31 @@
+import { isEscapeKey } from './util.js';
 import { resetScaleAndEffects } from './scale-and-effects.js';
-const uploadForm = document.querySelector('.img-upload__form');
-const fileInput = uploadForm.querySelector('.img-upload__input');
-const uploadOverlay = uploadForm.querySelector('.img-upload__overlay');
-const cancelButton = uploadForm.querySelector('.img-upload__cancel');
-
-const hashtagsField = uploadForm.querySelector('.text__hashtags');
-const descriptionField = uploadForm.querySelector('.text__description');
+import { sendData } from './api.js';
+import { showSuccessMessage, showErrorMessage } from './messages.js';
 
 const MAX_HASHTAGS_COUNT = 5;
 const MAX_HASHTAG_LENGTH = 20;
 const MAX_COMMENT_LENGTH = 140;
+
+const SubmitButtonText = {
+  IDLE: 'Опубликовать',
+  SENDING: 'Публикую...',
+};
+
+const ValidationError = {
+  INVALID_FORMAT: `Хэштег должен начинаться с # и содержать только буквы и цифры (до ${MAX_HASHTAG_LENGTH} символов).`,
+  MAX_COUNT: `Нельзя указать больше ${MAX_HASHTAGS_COUNT} хэштегов.`,
+  DUPLICATE: 'Один и тот же хэштег нельзя использовать дважды.',
+  COMMENT_LENGTH: `Длина комментария не должна превышать ${MAX_COMMENT_LENGTH} символов.`,
+};
+
+const uploadForm = document.querySelector('.img-upload__form');
+const fileInput = uploadForm.querySelector('.img-upload__input');
+const uploadOverlay = uploadForm.querySelector('.img-upload__overlay');
+const cancelButton = uploadForm.querySelector('.img-upload__cancel');
+const submitButton = uploadForm.querySelector('.img-upload__submit');
+const hashtagsField = uploadForm.querySelector('.text__hashtags');
+const descriptionField = uploadForm.querySelector('.text__description');
 
 const pristine = new Pristine(uploadForm, {
   classTo: 'img-upload__field-wrapper',
@@ -27,75 +43,49 @@ const hasValidHashtags = (value) => {
     return true;
   }
 
-  const hashtags = getHashtags(value);
   const hashtagPattern = new RegExp(
     `^#[A-Za-zА-Яа-яЁё0-9]{1,${MAX_HASHTAG_LENGTH - 1}}$`
   );
 
-  return hashtags.every((hashtag) => hashtagPattern.test(hashtag));
+  return getHashtags(value).every((hashtag) => hashtagPattern.test(hashtag));
 };
 
 const hasValidHashtagsCount = (value) =>
   getHashtags(value).length <= MAX_HASHTAGS_COUNT;
 
 const hasUniqueHashtags = (value) => {
-  const hashtags = getHashtags(value).map((hashtag) =>
-    hashtag.toLowerCase()
-  );
-
+  const hashtags = getHashtags(value).map((hashtag) => hashtag.toLowerCase());
   return hashtags.length === new Set(hashtags).size;
 };
 
 const hasValidCommentLength = (value) =>
   value.length <= MAX_COMMENT_LENGTH;
 
-pristine.addValidator(
-  hashtagsField,
-  hasValidHashtags,
-  'Хэштег должен начинаться с # и содержать только буквы и цифры (до 20 символов).'
-);
+pristine.addValidator(hashtagsField, hasValidHashtags, ValidationError.INVALID_FORMAT);
+pristine.addValidator(hashtagsField, hasValidHashtagsCount, ValidationError.MAX_COUNT);
+pristine.addValidator(hashtagsField, hasUniqueHashtags, ValidationError.DUPLICATE);
+pristine.addValidator(descriptionField, hasValidCommentLength, ValidationError.COMMENT_LENGTH);
 
-pristine.addValidator(
-  hashtagsField,
-  hasValidHashtagsCount,
-  'Нельзя указать больше пяти хэштегов.'
-);
+const toggleSubmitButton = (isDisabled) => {
+  submitButton.disabled = isDisabled;
+  submitButton.textContent = isDisabled ? SubmitButtonText.SENDING : SubmitButtonText.IDLE;
+};
 
-pristine.addValidator(
-  hashtagsField,
-  hasUniqueHashtags,
-  'Один и тот же хэштег нельзя использовать дважды.'
-);
-
-pristine.addValidator(
-  descriptionField,
-  hasValidCommentLength,
-  'Длина комментария не должна превышать 140 символов.'
-);
-
-const resetForm = () => {
-  uploadForm.reset();
-
-  fileInput.value = '';
-  hashtagsField.value = '';
-  descriptionField.value = '';
-
+const resetFormState = () => {
   resetScaleAndEffects();
   pristine.reset();
 };
 
-
 const closeUploadForm = () => {
   uploadOverlay.classList.add('hidden');
   document.body.classList.remove('modal-open');
-
   document.removeEventListener('keydown', onDocumentKeydown);
-
-  resetForm();
+  uploadForm.reset();
 };
 
 function onDocumentKeydown(evt) {
-  if (evt.key === 'Escape') {
+  if (isEscapeKey(evt)) {
+    evt.preventDefault();
     closeUploadForm();
   }
 }
@@ -103,7 +93,6 @@ function onDocumentKeydown(evt) {
 const openUploadForm = () => {
   uploadOverlay.classList.remove('hidden');
   document.body.classList.add('modal-open');
-
   document.addEventListener('keydown', onDocumentKeydown);
 };
 
@@ -113,22 +102,35 @@ fileInput.addEventListener('change', () => {
   }
 });
 
-cancelButton.addEventListener('click', (evt) => {
-  evt.preventDefault();
-  closeUploadForm();
-});
+cancelButton.addEventListener('click', closeUploadForm);
+uploadForm.addEventListener('reset', resetFormState);
 
 [hashtagsField, descriptionField].forEach((field) => {
   field.addEventListener('keydown', (evt) => {
-    if (evt.key === 'Escape') {
+    if (isEscapeKey(evt)) {
       evt.stopPropagation();
     }
   });
 });
 
 uploadForm.addEventListener('submit', (evt) => {
-  if (!pristine.validate()) {
-    evt.preventDefault();
-  }
-});
+  evt.preventDefault();
 
+  if (!pristine.validate()) {
+    return;
+  }
+
+  toggleSubmitButton(true);
+
+  sendData(new FormData(evt.target))
+    .then(() => {
+      closeUploadForm();
+      showSuccessMessage();
+    })
+    .catch(() => {
+      showErrorMessage();
+    })
+    .finally(() => {
+      toggleSubmitButton(false);
+    });
+});

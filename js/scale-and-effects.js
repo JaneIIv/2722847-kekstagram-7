@@ -2,6 +2,7 @@ const SCALE_STEP = 25;
 const MIN_SCALE = 25;
 const MAX_SCALE = 100;
 const DEFAULT_SCALE = 100;
+const PERCENT_DIVIDER = 100;
 
 const EFFECTS = {
   none: {
@@ -63,19 +64,17 @@ let currentEffect = EFFECTS.none;
 
 const applyScale = (value) => {
   scaleValueInput.value = `${value}%`;
-  previewImage.style.transform = `scale(${value / 100})`;
+  previewImage.style.transform = `scale(${value / PERCENT_DIVIDER})`;
 };
 
 const onSmallerButtonClick = () => {
   const currentValue = parseInt(scaleValueInput.value, 10);
-  const newValue = Math.max(currentValue - SCALE_STEP, MIN_SCALE);
-  applyScale(newValue);
+  applyScale(Math.max(currentValue - SCALE_STEP, MIN_SCALE));
 };
 
 const onBiggerButtonClick = () => {
   const currentValue = parseInt(scaleValueInput.value, 10);
-  const newValue = Math.min(currentValue + SCALE_STEP, MAX_SCALE);
-  applyScale(newValue);
+  applyScale(Math.min(currentValue + SCALE_STEP, MAX_SCALE));
 };
 
 smallerButton.addEventListener('click', onSmallerButtonClick);
@@ -147,3 +146,4 @@ const resetScaleAndEffects = () => {
 };
 
 export { resetScaleAndEffects };
+
