@@ -1,17 +1,17 @@
-function getRandomInt(min, max) {
+const isEscapeKey = (evt) => evt.key === 'Escape';
+
+const getRandomInt = (min, max) => {
   const low = Math.ceil(Math.min(Math.abs(min), Math.abs(max)));
   const up = Math.floor(Math.max(Math.abs(min), Math.abs(max)));
   return Math.floor(Math.random() * (up - low + 1) + low);
-}
+};
 
-function getRandomEl(array) {
-  return array[getRandomInt(0, array.length - 1)];
-}
+const getRandomEl = (array) => array[getRandomInt(0, array.length - 1)];
 
-function createRandomID(min, max) {
+const createRandomID = (min, max) => {
   const prevValues = [];
 
-  return function () {
+  return () => {
     let currentValue = getRandomInt(min, max);
     while (prevValues.includes(currentValue)) {
       currentValue = getRandomInt(min, max);
@@ -19,6 +19,6 @@ function createRandomID(min, max) {
     prevValues.push(currentValue);
     return currentValue;
   };
-}
+};
 
-export { getRandomInt, getRandomEl, createRandomID };
+export { isEscapeKey, getRandomInt, getRandomEl, createRandomID };

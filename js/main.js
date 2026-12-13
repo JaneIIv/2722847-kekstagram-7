@@ -1,7 +1,13 @@
 import './form.js';
-import { createPhotosArray } from './generator.js';
+import { getData } from './api.js';
 import { renderThumbnails } from './pictures.js';
+import { showAlert } from './messages.js';
 
-const photos = createPhotosArray();
+getData()
+  .then((photos) => {
+    renderThumbnails(photos);
+  })
+  .catch((err) => {
+    showAlert(err.message);
+  });
 
-renderThumbnails(photos);

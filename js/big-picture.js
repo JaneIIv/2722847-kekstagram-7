@@ -1,33 +1,35 @@
+import { isEscapeKey } from './util.js';
+
+const COMMENTS_PER_PORTION = 5;
+const AVATAR_SIZE = 35;
+
 const bigPicture = document.querySelector('.big-picture');
 const bigPictureImg = bigPicture.querySelector('.big-picture__img img');
-const likesCount = bigPicture.querySelector('.social__likes-count');
-const commentsCount = bigPicture.querySelector('.social__comment-total-count');
-const socialComments = bigPicture.querySelector('.social__comments');
-const socialCaption = bigPicture.querySelector('.social__caption');
-
+const likesCount = bigPicture.querySelector('.likes-count');
 const commentShownCount = bigPicture.querySelector('.social__comment-shown-count');
 const commentTotalCount = bigPicture.querySelector('.social__comment-total-count');
+const socialComments = bigPicture.querySelector('.social__comments');
+const socialCaption = bigPicture.querySelector('.social__caption');
 const commentsLoader = bigPicture.querySelector('.social__comments-loader');
 const closeButton = bigPicture.querySelector('.big-picture__cancel');
 
-const COMMENTS_PER_PORTION = 5;
 let shownCommentsCount = 0;
 let currentComments = [];
 
-const createComment = (comment) => {
+const createComment = ({ avatar, name, message }) => {
   const commentElement = document.createElement('li');
   commentElement.classList.add('social__comment');
 
   const commentImg = document.createElement('img');
   commentImg.classList.add('social__picture');
-  commentImg.src = comment.avatar;
-  commentImg.alt = comment.name;
-  commentImg.width = 35;
-  commentImg.height = 35;
+  commentImg.src = avatar;
+  commentImg.alt = name;
+  commentImg.width = AVATAR_SIZE;
+  commentImg.height = AVATAR_SIZE;
 
   const commentText = document.createElement('p');
   commentText.classList.add('social__text');
-  commentText.textContent = comment.message;
+  commentText.textContent = message;
 
   commentElement.append(commentImg, commentText);
 
@@ -36,7 +38,6 @@ const createComment = (comment) => {
 
 const renderComments = () => {
   const commentsFragment = document.createDocumentFragment();
-
   const nextComments = currentComments.slice(
     shownCommentsCount,
     shownCommentsCount + COMMENTS_PER_PORTION
@@ -47,28 +48,22 @@ const renderComments = () => {
   });
 
   socialComments.append(commentsFragment);
-
   shownCommentsCount += nextComments.length;
 
   commentShownCount.textContent = shownCommentsCount;
   commentTotalCount.textContent = currentComments.length;
-
-  if (shownCommentsCount >= currentComments.length) {
-    commentsLoader.classList.add('hidden');
-  } else {
-    commentsLoader.classList.remove('hidden');
-  }
+  commentsLoader.classList.toggle('hidden', shownCommentsCount >= currentComments.length);
 };
 
 const closeBigPicture = () => {
   bigPicture.classList.add('hidden');
   document.body.classList.remove('modal-open');
-
   document.removeEventListener('keydown', onDocumentKeydown);
 };
 
 function onDocumentKeydown(evt) {
-  if (evt.key === 'Escape') {
+  if (isEscapeKey(evt)) {
+    evt.preventDefault();
     closeBigPicture();
   }
 }
@@ -78,22 +73,16 @@ const openBigPicture = (photo) => {
 
   bigPictureImg.src = photo.url;
   bigPictureImg.alt = photo.description;
-
   likesCount.textContent = photo.likes;
-  commentsCount.textContent = photo.comments.length;
-
   socialCaption.textContent = photo.description;
 
   socialComments.innerHTML = '';
-
   currentComments = photo.comments;
   shownCommentsCount = 0;
 
-  commentsLoader.classList.remove('hidden');
-  commentShownCount.textContent = '0';
+  renderComments();
 
   document.body.classList.add('modal-open');
-
   document.addEventListener('keydown', onDocumentKeydown);
 };
 
