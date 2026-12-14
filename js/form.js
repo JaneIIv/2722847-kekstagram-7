@@ -3,6 +3,8 @@ import { resetScaleAndEffects } from './scale-and-effects.js';
 import { sendData } from './api.js';
 import { showSuccessMessage, showErrorMessage } from './messages.js';
 
+const FILE_TYPES = ['jpg', 'jpeg', 'png'];
+const DEFAULT_PREVIEW_IMAGE = 'img/upload-default-image.jpg';
 const MAX_HASHTAGS_COUNT = 5;
 const MAX_HASHTAG_LENGTH = 20;
 const MAX_COMMENT_LENGTH = 140;
@@ -26,6 +28,8 @@ const cancelButton = uploadForm.querySelector('.img-upload__cancel');
 const submitButton = uploadForm.querySelector('.img-upload__submit');
 const hashtagsField = uploadForm.querySelector('.text__hashtags');
 const descriptionField = uploadForm.querySelector('.text__description');
+const previewImage = uploadForm.querySelector('.img-upload__preview img');
+const effectsPreviews = uploadForm.querySelectorAll('.effects__preview');
 
 const pristine = new Pristine(uploadForm, {
   classTo: 'img-upload__field-wrapper',
@@ -66,6 +70,18 @@ pristine.addValidator(hashtagsField, hasValidHashtagsCount, ValidationError.MAX_
 pristine.addValidator(hashtagsField, hasUniqueHashtags, ValidationError.DUPLICATE);
 pristine.addValidator(descriptionField, hasValidCommentLength, ValidationError.COMMENT_LENGTH);
 
+const isValidFileType = (file) => {
+  const fileName = file.name.toLowerCase();
+  return FILE_TYPES.some((extension) => fileName.endsWith(extension));
+};
+
+const updatePreviewImages = (imageUrl) => {
+  previewImage.src = imageUrl;
+  effectsPreviews.forEach((preview) => {
+    preview.style.backgroundImage = imageUrl === DEFAULT_PREVIEW_IMAGE ? '' : `url(${imageUrl})`;
+  });
+};
+
 const toggleSubmitButton = (isDisabled) => {
   submitButton.disabled = isDisabled;
   submitButton.textContent = isDisabled ? SubmitButtonText.SENDING : SubmitButtonText.IDLE;
@@ -73,6 +89,7 @@ const toggleSubmitButton = (isDisabled) => {
 
 const resetFormState = () => {
   resetScaleAndEffects();
+  updatePreviewImages(DEFAULT_PREVIEW_IMAGE);
   pristine.reset();
 };
 
@@ -97,7 +114,10 @@ const openUploadForm = () => {
 };
 
 fileInput.addEventListener('change', () => {
-  if (fileInput.files.length > 0) {
+  const [file] = fileInput.files;
+
+  if (file && isValidFileType(file)) {
+    updatePreviewImages(URL.createObjectURL(file));
     openUploadForm();
   }
 });
