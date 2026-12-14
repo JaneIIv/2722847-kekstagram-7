@@ -3,12 +3,17 @@ import { openBigPicture } from './big-picture.js';
 const picturesBox = document.querySelector('.pictures');
 const thumbnailTemplate = document.querySelector('#picture').content.querySelector('.picture');
 
+const clearThumbnails = () => {
+  picturesBox.querySelectorAll('.picture').forEach((picture) => picture.remove());
+};
+
 const renderThumbnails = (photos) => {
+  clearThumbnails();
+
   const fragment = document.createDocumentFragment();
 
   photos.forEach((photo) => {
     const thumbnail = thumbnailTemplate.cloneNode(true);
-
     const img = thumbnail.querySelector('.picture__img');
 
     img.src = photo.url;
@@ -29,3 +34,4 @@ const renderThumbnails = (photos) => {
 };
 
 export { renderThumbnails };
+

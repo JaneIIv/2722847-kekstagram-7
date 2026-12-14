@@ -1,4 +1,15 @@
+const DEBOUNCE_DELAY = 500;
+
 const isEscapeKey = (evt) => evt.key === 'Escape';
+
+function debounce(callback, timeoutDelay = DEBOUNCE_DELAY) {
+  let timeoutId;
+
+  return (...rest) => {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => callback.apply(this, rest), timeoutDelay);
+  };
+}
 
 const getRandomInt = (min, max) => {
   const low = Math.ceil(Math.min(Math.abs(min), Math.abs(max)));
@@ -21,4 +32,4 @@ const createRandomID = (min, max) => {
   };
 };
 
-export { isEscapeKey, getRandomInt, getRandomEl, createRandomID };
+export { isEscapeKey, debounce, getRandomInt, getRandomEl, createRandomID };
